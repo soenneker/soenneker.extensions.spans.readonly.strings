@@ -58,6 +58,9 @@ public static class ReadOnlySpanStringExtension
         if (!includeSpace)
             return string.Join(separator, span);
 
+        if (separator == ',')
+            return string.Join(", ", span);
+
         int initialCapacity = Math.Min(Math.Max(128, span.Length * 4), 4096);
         using var psb = new PooledStringBuilder(initialCapacity);
 
@@ -68,10 +71,7 @@ public static class ReadOnlySpanStringExtension
 
         for (int i = 1; i < span.Length; i++)
         {
-            if (includeSpace)
-                psb.Append(separator, ' ');
-            else
-                psb.Append(separator);
+            psb.Append(separator, ' ');
 
             string? s = span[i];
 
