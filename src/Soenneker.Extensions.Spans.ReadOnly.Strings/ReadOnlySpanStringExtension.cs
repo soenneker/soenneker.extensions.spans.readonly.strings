@@ -1,4 +1,3 @@
-using Soenneker.Utils.PooledStringBuilders;
 using System;
 using System.Diagnostics.Contracts;
 using System.Runtime.CompilerServices;
@@ -61,24 +60,32 @@ public static class ReadOnlySpanStringExtension
         if (separator == ',')
             return string.Join(", ", span);
 
-        int initialCapacity = Math.Min(Math.Max(128, span.Length * 4), 4096);
-        using var psb = new PooledStringBuilder(initialCapacity);
+        // Write the custom two-character separator directly into the final string.
+        long length = 2L * (span.Length - 1);
+        foreach (string? item in span)
+            length += item?.Length ?? 0;
 
-        string? first = span[0];
+        if (length > int.MaxValue)
+            throw new OutOfMemoryException();
 
-        if (first is not null)
-            psb.Append(first);
-
-        for (int i = 1; i < span.Length; i++)
+        return string.Create((int)length, new JoinState(span, separator), static (destination, state) =>
         {
-            psb.Append(separator, ' ');
+            int position = 0;
+            for (int i = 0; i < state.Items.Length; i++)
+            {
+                if (i != 0)
+                {
+                    destination[position++] = state.Separator;
+                    destination[position++] = ' ';
+                }
 
-            string? s = span[i];
+                ReadOnlySpan<char> item = state.Items[i];
+                item.CopyTo(destination[position..]);
+                position += item.Length;
+            }
 
-            if (s is not null)
-                psb.Append(s);
-        }
-
-        return psb.ToString();
+            if (position != destination.Length)
+                throw new InvalidOperationException("The input changed during the join.");
+        });
     }
 }
