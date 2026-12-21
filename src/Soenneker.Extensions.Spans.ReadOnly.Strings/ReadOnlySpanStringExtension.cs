@@ -35,6 +35,21 @@ public static class ReadOnlySpanStringExtension
             return false;
         }
 
+        if (comparison == StringComparison.OrdinalIgnoreCase && part is { Length: 1 } && char.IsAscii(part[0]))
+        {
+            char target = part[0];
+            // Resolve the two ordinal ASCII forms once for the entire span.
+            char lower = char.ToLowerInvariant(target);
+            char upper = char.ToUpperInvariant(target);
+            foreach (string? item in span)
+            {
+                if (item is not null && item.AsSpan().IndexOfAny(lower, upper) >= 0)
+                    return true;
+            }
+
+            return false;
+        }
+
         for (int i = 0; i < span.Length; i++)
         {
             string? current = span[i];
