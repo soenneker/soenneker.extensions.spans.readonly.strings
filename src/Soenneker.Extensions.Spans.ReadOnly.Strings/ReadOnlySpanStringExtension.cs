@@ -23,6 +23,18 @@ public static class ReadOnlySpanStringExtension
     [Pure, MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool ContainsAPart(ReadOnlySpan<string> span, string part, StringComparison comparison)
     {
+        if (comparison == StringComparison.Ordinal && part is { Length: 1 })
+        {
+            char target = part[0];
+            foreach (string? item in span)
+            {
+                if (item is not null && item.Contains(target))
+                    return true;
+            }
+
+            return false;
+        }
+
         for (int i = 0; i < span.Length; i++)
         {
             string? current = span[i];
